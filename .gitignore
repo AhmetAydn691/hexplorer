@@ -1,0 +1,25 @@
+# Recordings live on the shared drive, not in git (manual 12.5)
+data/*
+!data/README.md
+
+# Build output
+build/
+cmake-build-*/
+.pio/
+dist/
+node_modules/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+
+# Generated from YAML (manual 12.1 rule 2) — never edited by hand
+**/generated/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
