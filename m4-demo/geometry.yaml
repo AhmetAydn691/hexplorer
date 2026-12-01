@@ -1,5 +1,5 @@
 # =====================================================================================
-# Hexplorer geometry.yaml  -  v0 (2026-12-01)  -  published by M1 (mechanical & power)
+# Hexplorer geometry.yaml  -  v1 (2026-12-01)  -  published by M1 (mechanical & power)
 # SINGLE SOURCE of robot geometry for M2, M3, M4 and M5. Generated from the M1 CAD; do not hand-edit -
 # ask M1 for changes. Units: m, rad, kg, N*m, s. Every value has a status (design / cad / estimate /
 # to_be_measured / placeholder). Frames and sign conventions: info/02_FRAMES_AND_CONVENTIONS.md.
@@ -7,9 +7,9 @@
 # data/ik_test_vectors.csv  (tools/*.py; check with python/validate.py)
 # =====================================================================================
 robot: Hexplorer
-geometry_version: v0
+geometry_version: v1
 date: '2026-12-01'
-source: M1 CAD (CadQuery, design v1c)
+source: M1 CAD (CadQuery, design v1d, measured MG90S)
 units:
   length: m
   angle: rad
@@ -32,37 +32,37 @@ legs:
     yaw: 0.785398
     yaw_deg: 45
     side: left
-    foot_lateral_offset: -0.0135
+    foot_lateral_offset: -0.0145
   ML:
     hip_xy: [0.0, 0.064]
     yaw: 1.570796
     yaw_deg: 90
     side: left
-    foot_lateral_offset: -0.0135
+    foot_lateral_offset: -0.0145
   RL:
     hip_xy: [-0.07, 0.046]
     yaw: 2.356194
     yaw_deg: 135
     side: left
-    foot_lateral_offset: -0.0135
+    foot_lateral_offset: -0.0145
   FR:
     hip_xy: [0.07, -0.046]
     yaw: -0.785398
     yaw_deg: -45
     side: right
-    foot_lateral_offset: 0.0135
+    foot_lateral_offset: 0.0145
   MR:
     hip_xy: [0.0, -0.064]
     yaw: -1.570796
     yaw_deg: -90
     side: right
-    foot_lateral_offset: 0.0135
+    foot_lateral_offset: 0.0145
   RR:
     hip_xy: [-0.07, -0.046]
     yaw: -2.356194
     yaw_deg: -135
     side: right
-    foot_lateral_offset: 0.0135
+    foot_lateral_offset: 0.0145
 leg_order: [FL, ML, RL, FR, MR, RR]
 tripod_groups:
   A: [FL, MR, RL]
@@ -77,7 +77,7 @@ leg_chain:
     status: design
     note: hip axis -> femur axis, horizontal, along the leg
   femur_axis_offset_z:
-    value: -0.0231
+    value: -0.0316
     status: cad
     note: femur axis height relative to body z=0 (below the top-plate top)
   femur_length:
@@ -89,7 +89,7 @@ leg_chain:
     status: cad
     note: knee axis -> foot tip, at zero pose straight down
   foot_lateral_offset_abs:
-    value: 0.0135
+    value: 0.0145
     status: cad
     note: sideways distance between the hip axis and the plane the femur/tibia/foot move in; sign per leg in legs[*].foot_lateral_offset
   foot_radius:
@@ -149,12 +149,12 @@ joint_limits:
       deg: [30, -55, 40]
     - q_femur: 0.785398
       q_tibia_min: -0.959931
-      q_tibia_max: 0.349066
-      deg: [45, -55, 20]
+      q_tibia_max: 0.0
+      deg: [45, -55, 0]
     - q_femur: 1.047198
-      q_tibia_min: -0.959931
-      q_tibia_max: -0.087266
-      deg: [60, -55, -5]
+      q_tibia_min: -1.047198
+      q_tibia_max: -0.261799
+      deg: [60, -60, -15]
 operating_envelope:
   nominal_femur_axis_height:
     value: 0.045
@@ -177,7 +177,7 @@ operating_envelope:
     status: estimate
     note: obstacle / stair step the leg can lift over
   body_underside_below_origin:
-    value: 0.0393
+    value: 0.0477
     status: cad
     note: lowest point of the body (bottom plate underside) below body z=0
   forbidden: 'tibia folded fully under the body (foot under the bottom plate): excluded by the coupled table'
@@ -223,120 +223,120 @@ body:
   top_plate:
     thickness: 0.0025
     top_z: 0.0
-    extent_x: [-0.1017, 0.1017]
+    extent_x: [-0.101658, 0.101658]
     extent_y: [-0.0895, 0.0895]
   bottom_plate:
     thickness: 0.0025
-    top_z: -0.0368
-    underside_z: -0.0393
-  hip_servo_top_z: 0.0175
-  length_x: 0.2034
+    top_z: -0.0452
+    underside_z: -0.0477
+  hip_servo_top_z: 0.0185
+  length_x: 0.203316
   width_y: 0.179
   standing_footprint:
-    note: feet positions in the nominal stance (femur axes 45 mm above ground, reach 22.5 mm)
+    note: feet positions in the nominal stance (reach 22.5 mm from the femur axis)
     span_y_middle_feet: 0.213
-    span_x_front_rear_feet: 0.2
-    max_foot_radius_from_centre: 0.128
+    span_x_front_rear_feet: 0.2001
+    max_foot_radius_from_centre: 0.1284
   status: cad
 links:
   coxa_L:
-    mass: 0.02336
-    com: [0.013146, -0.005627, -0.02064]
+    mass: 0.02342
+    com: [0.013171, -0.005131, -0.029116]
     inertia_full:
-      ixx: 2.037864694469382e-06
-      iyy: 3.634824262479283e-06
-      izz: 3.7737256141994906e-06
-      ixy: 1.2792054463582521e-07
-      ixz: 2.1872736626774092e-07
-      iyz: 5.342755071561872e-08
+      ixx: 2.3614353514018316e-06
+      iyy: 3.6503020053052508e-06
+      izz: 4.130945740327439e-06
+      ixy: 4.067705603389675e-08
+      ixz: 2.470522321389859e-07
+      iyz: 6.770817807523009e-08
     parts_g:
       coxa: 10.0
       femur_servo: 13.4
     frame: coxa joint frame of a left leg (axes = leg frame at zero pose)
   coxa_R:
-    mass: 0.02336
-    com: [0.013146, 0.005627, -0.02064]
+    mass: 0.02342
+    com: [0.013171, 0.005131, -0.029116]
     inertia_full:
-      ixx: 2.037864694469382e-06
-      iyy: 3.634824262479283e-06
-      izz: 3.7737256141994906e-06
-      ixy: -1.2792054463582521e-07
-      ixz: 2.1872736626774092e-07
-      iyz: -5.342755071561872e-08
+      ixx: 2.3614353514018316e-06
+      iyy: 3.6503020053052508e-06
+      izz: 4.130945740327439e-06
+      ixy: -4.067705603389675e-08
+      ixz: 2.470522321389859e-07
+      iyz: -6.770817807523009e-08
     parts_g:
       coxa: 10.0
       femur_servo: 13.4
     frame: coxa joint frame of a right leg (axes = leg frame at zero pose)
   femur_L:
-    mass: 0.00447
-    com: [0.018435, 0.011618, -0.0]
+    mass: 0.00446
+    com: [0.018167, 0.020084, -0.0]
     inertia_full:
-      ixx: 7.804155406237858e-08
-      iyy: 2.3421161396738865e-06
-      izz: 2.29270013043517e-06
-      ixy: 3.4338252166572814e-09
-      ixz: -1.776843538388135e-15
-      iyz: -2.093613230414728e-15
+      ixx: 7.410714533883298e-08
+      iyy: 2.38022209666427e-06
+      izz: 2.3359337352870557e-06
+      ixy: 2.4505532802471253e-09
+      ixz: -1.812836134974154e-15
+      iyz: -1.0046014204965265e-15
     parts_g:
       femur: 4.5
     frame: femur joint frame of a left leg (axes = leg frame at zero pose)
   femur_R:
-    mass: 0.00447
-    com: [0.018435, -0.011618, -0.0]
+    mass: 0.00446
+    com: [0.018167, -0.020084, -0.0]
     inertia_full:
-      ixx: 7.804155406237858e-08
-      iyy: 2.3421161396738865e-06
-      izz: 2.29270013043517e-06
-      ixy: -3.4338252166572814e-09
-      ixz: -1.776843538388135e-15
-      iyz: 2.093613230414728e-15
+      ixx: 7.410714533883298e-08
+      iyy: 2.38022209666427e-06
+      izz: 2.3359337352870557e-06
+      ixy: -2.4505532802471253e-09
+      ixz: -1.812836134974154e-15
+      iyz: 1.0046014204965265e-15
     parts_g:
       femur: 4.5
     frame: femur joint frame of a right leg (axes = leg frame at zero pose)
   tibia_L:
-    mass: 0.02091
-    com: [0.0, -0.006681, 0.001118]
+    mass: 0.02099
+    com: [-0.0, -0.006318, 0.001005]
     inertia_full:
-      ixx: 5.818201358976532e-06
-      iyy: 5.2276855795919365e-06
-      izz: 1.313708794360124e-06
-      ixy: 2.3812734838247903e-14
-      ixz: -2.1752699199727198e-14
-      iyz: -6.51796315373714e-07
+      ixx: 6.186386200108537e-06
+      iyy: 5.183903518653885e-06
+      izz: 1.7086359973991106e-06
+      ixy: -4.657010707102954e-14
+      ixz: 1.2148767129378775e-13
+      iyz: -6.893364717850014e-07
     parts_g:
-      tibia: 6.8
+      tibia: 6.9
       tibia_servo: 13.4
       foot: 0.7
     frame: tibia joint frame of a left leg (axes = leg frame at zero pose)
   tibia_R:
-    mass: 0.02091
-    com: [0.0, 0.006681, 0.001118]
+    mass: 0.02099
+    com: [-0.0, 0.006318, 0.001005]
     inertia_full:
-      ixx: 5.818201358976532e-06
-      iyy: 5.2276855795919365e-06
-      izz: 1.313708794360124e-06
-      ixy: -2.3812734838247903e-14
-      ixz: -2.1752699199727198e-14
-      iyz: 6.51796315373714e-07
+      ixx: 6.186386200108537e-06
+      iyy: 5.183903518653885e-06
+      izz: 1.7086359973991106e-06
+      ixy: 4.657010707102954e-14
+      ixz: 1.2148767129378775e-13
+      iyz: 6.893364717850014e-07
     parts_g:
-      tibia: 6.8
+      tibia: 6.9
       tibia_servo: 13.4
       foot: 0.7
     frame: tibia joint frame of a right leg (axes = leg frame at zero pose)
   torso:
-    mass: 0.51534
-    com: [0.000533, -0.0, -0.010318]
+    mass: 0.51869
+    com: [0.00053, 0.0, -0.01366]
     inertia_full:
-      ixx: 0.0006750347421981036
-      iyy: 0.001115570881192991
-      izz: 0.0015173759081784073
-      ixy: -1.459228769791315e-20
-      ixz: -7.1163876324393875e-06
-      iyz: -2.6626537993563604e-21
+      ixx: 0.0007436436862923422
+      iyy: 0.0011847374777590619
+      izz: 0.0015220081895292203
+      ixy: 5.8256086903944234e-24
+      ixz: -8.03460996995989e-06
+      iyz: 1.3344887998777296e-21
     parts_g:
-      top_plate: 57.1
-      bottom_plate: 37.9
-      hip_mount x6: 52.0
+      top_plate: 57.3
+      bottom_plate: 40.8
+      hip_mount x6: 52.2
       hip_servo x6: 80.4
       battery_2S: 125.0
       pdb: 15.0
@@ -348,7 +348,7 @@ links:
       esp32cam: 12.0
       misc (wiring, screws, sensors) est.: 70.0
     frame: body frame
-mass_total: 0.8078
+mass_total: 0.812
 mass_assumptions:
   printed_parts: PLA 1.24 g/cm3, 3 perimeters (1.8 mm at 0.6 mm nozzle) + 20% infill; inertia assumes uniform density inside
     each part
@@ -478,7 +478,7 @@ visual:
 electronics:
 - name: battery_2S
   size: [0.105, 0.035, 0.02]
-  center: [0.0, 0.0, -0.0268]
+  center: [0.0, 0.0, -0.0352]
   mass: 0.125
   material: battery
   status: placeholder
