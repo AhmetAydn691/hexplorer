@@ -37,7 +37,7 @@ See STATUS.md for what works today.
 | `python/mujoco_stand.py` | MuJoCo step 2: stand test, torque report, reach sweep, viewer. |
 | `python/test_mujoco_model.py` | Checks that the MuJoCo model agrees with the C kinematics (skipped without mujoco). |
 | `data/ik_test_vectors.csv` | M1's official test oracle (762 IK rows), copied from main. Checked by the `Oracle` test. |
-| `DEMO_GUIDE.md`, `STUDY.md` | Presenting guide and study notes. |
+| `DEMO_GUIDE.md`, `STUDY.md`, `STUDY_TR.md` | Presenting guide and study notes (English and Turkish, with professor Q&A). |
 | `CMakeLists.txt` | Build recipe. |
 | `build/` | Build output. Git ignores it. Safe to delete. |
 
@@ -200,5 +200,5 @@ Add `--view` to any walk to watch it. Turn limits: turn in place is fine up to 2
 
 ## More guides
 - `DEMO_GUIDE.md`: how to present the four demos (commands, what to say, what to expect).
-- `STUDY.md`: what everything does, how to learn M4 from this code.
+- `STUDY.md` (English) and `STUDY_TR.md` (Türkçe): what everything does, how to learn M4 from this code, and 30 questions a professor could ask with answers.
 - `STATUS.md`: done, not done, open points. `GEOMETRY_REVIEW.md`: notes for M1.
