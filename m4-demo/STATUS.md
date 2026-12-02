@@ -8,7 +8,7 @@ body 47.7 mm tall, coupled-limit rows femur +45 and +60 changed, mass 0.812 kg. 
 followed automatically; only 3 test constants were old. Result: all 762 oracle rows pass, 16 C tests and 35 Python
 tests pass, plots and GIFs regenerated. Walking: tripod 101% of predicted speed, no limit violations, femur torque
 peak 54% of stall. Standing height is now H = 76.6 mm (plate top). Step height must stay <= 16 mm at the standing
-height (5 deg margin); default 15 mm still fits. The M1 review (GEOMETRY_REVIEW.md) was written for v0; its main
+height (5 deg margin); default 15 mm still fits. The M1 review (GEOMETRY_REVIEW.md) is now rewritten for v1; its main
 points still hold on v1 (crouch to 0.6 H = 46 mm needs a 14 mm femur axis, yaml minimum is 30 mm).
 
 ## Demo progress

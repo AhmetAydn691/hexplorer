@@ -31,7 +31,7 @@ See STATUS.md for what works today.
 | `tools/gen_mujoco.py` | Reads the yaml and writes a MuJoCo model, `build/hexplorer.xml`. |
 | `python/mujoco_walk.py` | MuJoCo step 3: the gait walks on the physics model (speed, drift, tilt, torque, GIF, viewer). |
 | `tools/audit_geometry.py` | Checks geometry.yaml against the project promises (crouch, step height, torque). Read only. |
-| `GEOMETRY_REVIEW.md` | Findings about geometry.yaml v0 (v1 note at the top), written for M1. |
+| `GEOMETRY_REVIEW.md` | Findings about geometry.yaml v1, written for M1. |
 | `python/mujoco_stand.py` | MuJoCo step 2: stand test, torque report, reach sweep, viewer. |
 | `python/test_mujoco_model.py` | Checks that the MuJoCo model agrees with the C kinematics (skipped without mujoco). |
 | `data/ik_test_vectors.csv` | M1's official test oracle (762 IK rows), copied from main. Checked by the `Oracle` test. |
