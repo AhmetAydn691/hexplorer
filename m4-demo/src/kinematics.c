@@ -80,3 +80,24 @@ hx_limit_result hx_check_limits(hx_joints q, double m)
     if (q.q3 < lo + m || q.q3 > hi - m) return HX_LIMIT_TIBIA;
     return HX_LIMITS_OK;
 }
+
+hx_status hx_leg_to_body(int leg, hx_vec3 p, hx_vec3 *out)
+{
+    if (leg < 0 || leg >= HX_NUM_LEGS) return HX_ERR_BAD_LEG;
+    double c = cos(HX_LEG_YAW[leg]), s = sin(HX_LEG_YAW[leg]);
+    out->x = HX_LEG_HIP_X[leg] + c * p.x - s * p.y;
+    out->y = HX_LEG_HIP_Y[leg] + s * p.x + c * p.y;
+    out->z = p.z;
+    return HX_OK;
+}
+
+hx_status hx_body_to_leg(int leg, hx_vec3 p, hx_vec3 *out)
+{
+    if (leg < 0 || leg >= HX_NUM_LEGS) return HX_ERR_BAD_LEG;
+    double dx = p.x - HX_LEG_HIP_X[leg], dy = p.y - HX_LEG_HIP_Y[leg];
+    double c = cos(HX_LEG_YAW[leg]), s = sin(HX_LEG_YAW[leg]);
+    out->x = c * dx + s * dy;
+    out->y = -s * dx + c * dy;
+    out->z = p.z;
+    return HX_OK;
+}

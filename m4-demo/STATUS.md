@@ -5,20 +5,20 @@ M1 published geometry.yaml **v1** (measured MG90S, the design being printed) on 
 `geometry.yaml`, and copied M1's `ik_test_vectors.csv` into `data/` (it is now the official test oracle).
 Changes that matter for M4: femur axis 31.6 mm below the body origin (was 23.1), foot lateral offset 14.5 mm (was 13.5),
 body 47.7 mm tall, coupled-limit rows femur +45 and +60 changed, mass 0.812 kg. Nothing was hard-coded, so the code
-followed automatically; only 3 test constants were old. Result: all 762 oracle rows pass, 16 C tests and 35 Python
+followed automatically; only 3 test constants were old. Result: all 762 oracle rows pass, 17 C tests and 44 Python
 tests pass, plots and GIFs regenerated. Walking: tripod 101% of predicted speed, no limit violations, femur torque
-peak 54% of stall. Standing height is now H = 76.6 mm (plate top). Step height must stay <= 16 mm at the standing
+peak 54% of stall. Standing height is now H = 76.6 mm (plate top). Step height must stay <= 15 mm (the smoother swing path of the last step costs 1 mm) at the standing
 height (5 deg margin); default 15 mm still fits. The M1 review (GEOMETRY_REVIEW.md) is now rewritten for v1; its main
 points still hold on v1 (crouch to 0.6 H = 46 mm needs a 14 mm femur axis, yaml minimum is 30 mm).
 
 ## Demo progress
 | # | Demo | State |
 |---|---|---|
-| 1 | Leg IK/FK with tests | Done. 16 C tests pass, including all 762 M1 oracle rows. |
+| 1 | Leg IK/FK with tests | Done. 17 C tests pass, including all 762 M1 oracle rows. |
 | 2 | Foot step-cycle plot | Done. Run `python3 python/step_cycle_plot.py`. |
 | 3 | Gait animation, 5 live parameters | Done. Run `python3 python/gait_animation.py`. |
 | 4 | Maze wall-following | Done. Run `python3 python/maze_demo.py`. |
-| + | MuJoCo physics (bonus) | Steps 1-3 done: model from the yaml, stands, walks (tripod and wave). |
+| + | MuJoCo physics (bonus) | Done: model from the yaml and M1's CAD model, stands, walks (tripod, wave, backward, turning), climbs a 0.3 H step, runs the maze plan. Self-righting not solved. |
 
 ## Done
 - MuJoCo step 3: `python/mujoco_walk.py`. The demo-3 gait drives the physics model at 50 Hz. Tripod 0.5 cycles/s: 40.2 mm/s (0.20 L/s), the gait maths predicts 40.0; wave 0.7 cycles/s: 35 mm/s (0.17 L/s). No drift, tilt < 1 deg, femur peak 53-61% of stall. 3 new tests (35 Python tests in total).
@@ -35,13 +35,23 @@ points still hold on v1 (crouch to 0.6 H = 46 mm needs a 14 mm femur axis, yaml 
 - Tests: your hand checks (11.6/-25.4 and 40.9/-46.0), zero pose, signs, all 6 legs, about 19,000 round trips, unreachable points, limit table.
 
 ## Not done
-- All four demos exist. Turning/backward walking of the 6-leg gait is not implemented (not needed for the demos).
-- The maze robot is not connected to the leg gait: it moves one cell per step, it does not run the leg motion. Connecting them is possible later (cell size / body speed gives the walking time already shown).
-- MuJoCo: no turning, climbing or self-righting tested; the swing path has sharp starts/stops (wave gait peaks near the torque cap at 0.85-1.0 cycles/s).
-- The live MuJoCo window works for Ali (hexplorer looks right with `--m1-model`). The matplotlib sliders were only checked from saved pictures/GIFs by me.
-- Body-to-leg frame conversion (needed for gaits) is not written.
+- Self-righting: **cancelled** by decision (stronger servos cost too much). My one experiment (`python/mujoco_selfright_try.py`, 96 open-loop pushes) did not right the robot, which fits that decision.
+- Climbing works only with a raised body (see "Done in the last step"). A 30 mm step blocks it.
+- Turning together with 40 mm steps breaks the joint limits (turn in place is fine up to 20 deg per step; with 20 mm steps up to 15 deg per step). Curves are done with short steps.
+- Walls are not in the physics: the maze run checks dead reckoning only (the robot does not touch walls).
+- The matplotlib sliders are tested headless (every control, extreme values); I have not tried them by hand on your screen.
+
+## Done in the last step (2026-12-02, after the push)
+- **Frame conversion in C:** `hx_body_to_leg` and `hx_leg_to_body` (+ test), also in Python (`hexlib.body_to_leg`, `leg_to_body`). 17 C tests.
+- **Smoother swing:** forward motion eases in and out, the lift is `sin^1.5`. Result on MuJoCo: wave at 0.85 cycles/s: femur peak 71% of stall (was 94%) at 0.21 body lengths/s; tripod peak 46% (was 54%). Wave at 1.0 cycles/s still reaches the cap (100%).
+- **Backward walking:** negative step length. Result: -38 mm/s, 96% of the predicted speed, no drift.
+- **Turning:** `--turn DEG` per step. Turn in place at 15 deg per step: 14.5 deg/s, the maths predicts 15.
+- **Climbing:** `--step-up MM`. With the body at 55 mm and 26 mm step height, the robot climbs 20, 23 (= 0.3 H, the promise) and 26 mm steps; a 30 mm step blocks it. Test included.
+- **Maze + legs:** `python/maze_walk.py`. The wall-following plan is walked by the tripod gait (35 mm steps x 5 cycles per cell, turns in place with IMU-yaw feedback). 4x3 maze: 10 moves, 7 turns, 175 s, worst position error 32 mm (corridor tolerance 47 mm), heading error 0 deg. Without yaw feedback the error grew to 177 mm and the robot would have hit a wall. Test included.
+- 44 Python tests, 17 C tests: all pass.
 
 ## Open points
+- **The cover changes H.** Today's design is naked. H is floor to top of the body in the stand pose, so the final covered robot has a larger H (about 95 mm if the cover just hides the hip servos). The promises are ratios (crouch <= 0.6 H, gap <= 0.8 H, climb 0.3 H). The cover raises the crouched height by the same amount, so crouch and gap get harder, not easier (lowest pose is 80% of H naked, 84% with a cover over the servos; promise 60% and 80%). Climbing 0.3 H grows from 23 mm to 28.5 mm, more than the 26 mm I tested. `python3 tools/audit_geometry.py` prints the table (section 1b). The team should fix how H is defined (naked or covered) before the numbers are used. Details in GEOMETRY_REVIEW.md section 7.
 - **geometry.yaml (v0 numbers; v1 note above) vs the project promises** (details in GEOMETRY_REVIEW.md): crouch <= 0.6 H and the 0.8 H gap not reachable; step height 20-30 mm only with a raised body; legs 36 + 53.8 mm are short (old draft 80 + 120); all 18 servos are MG90S (0.216 N*m) while the docs wanted stronger ones on load-bearing joints. These are M1 decisions; the review note has 4 questions for them.
 - **Torque margin vs the yaml warning.** The yaml says the femur servo nears its limit beyond 25-30 mm reach at 0.8 kg. In MuJoCo with the datasheet torque (0.216 N*m) it is only 46% at 30 mm in a static 3-leg stance. The warning would hold if the real servos give about half the datasheet torque (the yaml itself says real units are often lower, to be measured) or if walking adds dynamic load. So the demo shows margin on paper, not proof. The torque test needs the single-leg stand (M1/M2) to settle it.
 - MuJoCo: two models. Mine (generated from the yaml, simple shapes, default) and M1's official CAD-mesh model (`--m1-model`). The walk gives the same numbers on both, which cross-checks my physics assumptions (inertia about the COM, servo kp/damping).
@@ -53,7 +63,7 @@ points still hold on v1 (crouch to 0.6 H = 46 mm needs a 14 mm femur axis, yaml 
 - Step length above about 50 mm breaks limits (60 mm: 56 bad poses). The config allows 80 mm.
 - Wave gait at default settings reaches 0.12 body lengths/s, below the 0.15 pass criterion; tripod reaches 0.20. Raising speed to 0.7 cycles/s gives 0.165 for wave.
 - **Step height:** config/gait_params.yaml says default 30 mm, but from the standing pose the leg reaches its limits at about 20 mm (femur hits 60 deg). Safe value found: 15 mm. Options: lower the config default, raise the body, or ask M1 whether the table can be extended. Needs a decision before demo 3, because step height is one of the 5 live parameters.
-- The foot jumps from ground to lifting at the stance/swing change (no smoothing), so the joint curves have a corner at phase 0.5. Fine for now.
+- The swing path is smooth now (eased). The stance-to-swing change still has a speed step: the foot is slow at lift-off after sliding at body speed.
 - The corner legs (FL etc.) move partly in and out along the leg, so they use more reach than the middle legs. Check at demo 3.
 - IK cannot solve feet behind the hip axis (see README).
 - gait/README says C++17, CLAUDE.md says C17. Ask the team later.
@@ -65,10 +75,11 @@ Waiting for your OK before any commit.
 
 ## To do next
 - [ ] Send GEOMETRY_REVIEW.md to M1 (crouch 0.6 H, 0.8 H gap, step height, short legs, servo torque).
-- [ ] Decide the step-height default: config says 30 mm, the legs only allow about 16 mm at the standing height.
+- [ ] Decide the step-height default: config says 30 mm, the legs only allow about 15 mm at the standing height.
 - [ ] Make `--m1-model` the default once the team agrees.
-- [ ] Smooth the swing path (sharp starts and stops) and re-test the wave gait torque peaks.
-- [ ] Turning, backward walking, climbing, self-righting in MuJoCo.
-- [ ] Connect the maze behavior to the leg gait.
+- [x] Smooth swing path, turning, backward walking, climbing, maze + legs (done 2026-12-02).
+- [x] Self-righting: CANCELLED (servo cost: no stronger servos). Not a promise any more.
+- [ ] Ask M1/the team how H is defined with the cover on (see open point on the cover).
+- [ ] Walls in the physics model for the maze run; curves with long steps.
 - [ ] Teammates: C17 (CLAUDE.md) or C++17 (gait README)?
 - [ ] Use a different geometry later: replace `geometry.yaml` with M1's new file, `cmake --build build && ctest`: everything follows.

@@ -28,6 +28,14 @@ tof_up = max(u["pos"][2] for u in g["sensors"]["tof"]["units"])
 print("highest ToF sensor %.0f mm above plate -> %.0f mm above ground at crouch (gap 0.8H = %.1f mm)" % (tof_up*1000, (lo-oz+tof_up)*1000, 0.8*H*1000))
 print("belly clearance at stand = %.1f mm, at crouch = %.1f mm" % ((nom-oz-0.0393)*1000, (lo-oz-0.0393)*1000))
 
+print("\n== 1b. The final robot has a cover on top: H grows. The cover moves with the body, so it adds the same height to H and to the crouched height")
+print("%-34s %7s %7s %7s %7s | %-22s | %-22s" % ("cover top above plate", "H", "0.3H", "0.6H", "0.8H", "lowest pose top (ratio)", "climb 0.3H (26 mm tested ok)"))
+for name, c in (("none (naked, today)", 0.0), ("hides hip servos (%.1f mm)" % (hs*1000), hs), ("25 mm", 0.025), ("ToF sensor height (%.0f mm)" % (tof_up*1000), tof_up)):
+    Hc = H + c; low = lo - oz + c
+    print("%-34s %6.1f %7.1f %7.1f %7.1f | %6.1f mm  (%3.0f%% of H) | %s" % (name, Hc*1000, 0.3*Hc*1000, 0.6*Hc*1000, 0.8*Hc*1000, low*1000, 100*low/Hc,
+          "ok" if 0.3*Hc <= 0.026 else "needs %.1f mm" % (0.3*Hc*1000)))
+print("crouch promise: lowest top <= 0.6 H.  gap promise: lowest top <= 0.8 H.  A cover raises both sides, so the ratio gets WORSE, not better.")
+
 print("\n== 2. Leg size against body")
 print("femur %.1f + tibia %.1f = %.1f mm of leg; body %.0f x %.0f mm. Old draft interfaces/geometry.yaml: femur 80, tibia 120, coxa 45 mm." % (Lf*1000, Lt*1000, (Lf+Lt)*1000, L*1000, body["width_y"]*1000))
 feet = {}

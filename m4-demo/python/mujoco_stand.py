@@ -32,7 +32,14 @@ M1_XML_CANDIDATES = [os.path.join(_HERE, "..", "..", "geometry", "models", "hexp
                      os.path.join(_HERE, "..", "m1_model", "geometry", "models", "hexplorer.xml")]
 
 
-def load_model(source=None):
+def add_step(xml, x_start, height):
+    """Add a wide step (a box that starts at x_start metres in front of the body origin and goes on) to a model's XML."""
+    box = ('<geom name="step" type="box" pos="%g 0 %g" size="2 1 %g" rgba="0.8 0.5 0.3 1" '
+           'contype="1" conaffinity="1" friction="0.8 0.02 0.001"/>' % (x_start + 2.0, height / 2, height / 2))
+    return xml.replace("</worldbody>", box + "</worldbody>", 1)
+
+
+def load_model(source=None, step=None):
     """source "mine": simple model generated from geometry.yaml (tools/gen_mujoco.py).
     source "m1": M1's model with the real CAD meshes (repo geometry/models/, or a local copy in m1_model/).
     Default comes from the environment variable HX_MODEL (the --m1-model flag sets it)."""
@@ -40,9 +47,13 @@ def load_model(source=None):
     if source == "m1":
         for path in M1_XML_CANDIDATES:
             if os.path.exists(path):
-                return mujoco.MjModel.from_xml_path(path)
+                if step is None:
+                    return mujoco.MjModel.from_xml_path(path)
+                text = open(path).read().replace('meshdir="meshes"', 'meshdir="%s"' % os.path.join(os.path.dirname(path), "meshes"))
+                return mujoco.MjModel.from_xml_string(add_step(text, *step))
         raise FileNotFoundError("M1 model not found: merge main (geometry/models) or see README 'M1 model'")
-    return mujoco.MjModel.from_xml_string(gen_mujoco.build_xml(hexlib.GEOMETRY))
+    xml = gen_mujoco.build_xml(hexlib.GEOMETRY)
+    return mujoco.MjModel.from_xml_string(add_step(xml, *step) if step else xml)
 
 
 def stand_angles(reach, height, raised=(), lift=0.015):

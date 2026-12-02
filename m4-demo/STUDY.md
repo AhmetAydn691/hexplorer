@@ -56,8 +56,19 @@ gait type, step height, step length, speed, body height. They live in `python/ga
 - Main results: speed matches the maths (100%), no slipping even at very low friction, femur servo peak 54% of stall, the model and the C kinematics agree to 9 decimals.
 - `mj.sh` only makes the venv's MuJoCo visible to Python.
 
+## 9b. Added later: smoother swing, turning, backward, climbing, maze with legs
+- **Smooth swing** (`gait_path.py`): forward motion is `-0.5 cos(pi t)` (zero speed at the ends) and lift is `sin(pi t)^1.5`. Less jerk means lower servo torque peaks (wave at 0.85 cycles/s: 94% to 71% of stall). A first version with `sin` lift broke the limits, because the foot was high while still far back; tests caught it.
+- **Backward**: a negative step length. **Turning**: every foot also moves on an arc around the body centre (`yaw_step`, radians per step). Both are checked on MuJoCo against the gait maths (96% and 97%).
+- **Frames**: `hx_body_to_leg` / `hx_leg_to_body` in C. Turning needs them: rotate in the body frame, then go back to the leg frame for the IK.
+- **Climbing** (`--step-up`): a box in the way. The gait is blind (open loop); the compliant servos and the raised body let it get over 26 mm; at 30 mm it stalls.
+- **Maze with legs** (`maze_walk.py`): the plan is a list of "turn" and "one cell" commands; each becomes gait commands. Without feedback the heading drifted and the error reached 177 mm; with a simple P controller on the IMU yaw it stays at 32 mm. This is the main control lesson: open loop drifts, feedback fixes it.
+- **Self-righting** was tried and did not work with a simple push; then the team cancelled it because stronger servos cost too much. Dropping a feature for cost is a normal engineering decision.
+
 ## 10. Findings about the design (what an engineer adds beyond code)
-See `GEOMETRY_REVIEW.md` and `STATUS.md`. Short version: step height is limited to about 16 mm, crouching to 0.6 H is not possible with this geometry, the legs are short, and torque margin looks fine on paper but real servos may be weaker.
+See `GEOMETRY_REVIEW.md` and `STATUS.md`. Short version: step height is limited to about 15 mm, crouching to 0.6 H is not possible with this geometry, the legs are short, and torque margin looks fine on paper but real servos may be weaker.
+
+## 10b. The cover and the height H
+The project promises are ratios of H (floor to top of the body in the stand pose). Today's robot is naked; the final one has a cover, so H gets bigger. The cover moves with the body, so it adds the same height when standing and when crouched. Example: naked, standing top 76.6 mm and lowest top 61.6 mm (80%). Cover 18.5 mm: 95.1 and 80.1 (84%). The ratio rises toward 100%, so "crouch to 0.6 H" gets harder. Lesson: when a requirement is a ratio, check what the denominator includes. `tools/audit_geometry.py` section 1b shows it.
 
 ## 11. How to learn it, in order (about 4 hours)
 1. Run the four demos (`DEMO_GUIDE.md`). Watch first.

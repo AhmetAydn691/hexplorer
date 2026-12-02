@@ -30,6 +30,8 @@ def _load_lib():
     lib.hx_leg_fk.argtypes = [ctypes.c_int, Joints, ctypes.POINTER(Vec3)]
     lib.hx_leg_ik.argtypes = [ctypes.c_int, Vec3, ctypes.POINTER(Joints)]
     lib.hx_check_limits.argtypes = [Joints, ctypes.c_double]
+    lib.hx_body_to_leg.argtypes = [ctypes.c_int, Vec3, ctypes.POINTER(Vec3)]
+    lib.hx_leg_to_body.argtypes = [ctypes.c_int, Vec3, ctypes.POINTER(Vec3)]
     return lib
 
 
@@ -59,6 +61,21 @@ def ik(leg, x, y, z):
     if _lib.hx_leg_ik(leg, Vec3(x, y, z), ctypes.byref(q)) != HX_OK:
         return None
     return q.q1, q.q2, q.q3
+
+
+def body_to_leg(leg, x, y, z=0.0):
+    """Point in the body frame to the leg frame (C code)."""
+    p = Vec3()
+    if _lib.hx_body_to_leg(leg, Vec3(x, y, z), ctypes.byref(p)) != HX_OK:
+        raise ValueError("bad leg")
+    return p.x, p.y, p.z
+
+
+def leg_to_body(leg, x, y, z=0.0):
+    p = Vec3()
+    if _lib.hx_leg_to_body(leg, Vec3(x, y, z), ctypes.byref(p)) != HX_OK:
+        raise ValueError("bad leg")
+    return p.x, p.y, p.z
 
 
 def check_limits(q, margin=DEFAULT_MARGIN):

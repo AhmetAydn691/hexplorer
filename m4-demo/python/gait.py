@@ -51,13 +51,13 @@ def leg_to_body(leg_name, x, y):
     return hx + c * x - s * y, hy + s * x + c * y
 
 
-def leg_states(global_phase, gait, step_length, step_height, femur_height=None):
+def leg_states(global_phase, gait, step_length, step_height, femur_height=None, yaw_step=0.0):
     offsets, duty = gait_timing(gait)
     out = []
     for name in hexlib.LEG_ORDER:
         idx = hexlib.leg_index(name)
         ph = (global_phase + offsets[name]) % 1.0
-        x, y, z, swing = foot_target(name, ph, step_length, step_height, duty, femur_height)
+        x, y, z, swing = foot_target(name, ph, step_length, step_height, duty, femur_height, yaw_step)
         q = hexlib.ik(idx, x, y, z)
         status = -1 if q is None else hexlib.check_limits(q)
         out.append(LegState(name, idx, (x, y, z), leg_to_body(name, x, y), swing, status, q))

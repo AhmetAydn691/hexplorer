@@ -198,6 +198,24 @@ TEST(Limits, CoupledTable)
     EXPECT_EQ(hx_check_limits({0, 52 * kDeg, -10 * kDeg}, 0.0), HX_LIMIT_TIBIA);
 }
 
+TEST(Frames, RoundTripAndKnownPoints)
+{
+    for (int leg = 0; leg < HX_NUM_LEGS; leg++) {
+        hx_vec3 pl = {0.056, -0.0145, -0.0854}, pb, back;
+        ASSERT_EQ(hx_leg_to_body(leg, pl, &pb), HX_OK);
+        ASSERT_EQ(hx_body_to_leg(leg, pb, &back), HX_OK);
+        EXPECT_NEAR(back.x, pl.x, 1e-12);
+        EXPECT_NEAR(back.y, pl.y, 1e-12);
+        EXPECT_NEAR(back.z, pl.z, 1e-12);
+    }
+    // the middle left leg looks along +y (yaw 90 deg): leg-frame x outward is body +y
+    hx_vec3 pl = {0.1, 0.0, 0.0}, pb;
+    hx_leg_to_body(HX_LEG_ML, pl, &pb);
+    EXPECT_NEAR(pb.x, HX_LEG_HIP_X[HX_LEG_ML], 1e-6);
+    EXPECT_NEAR(pb.y, HX_LEG_HIP_Y[HX_LEG_ML] + 0.1, 1e-6);
+    EXPECT_EQ(hx_leg_to_body(9, pl, &pb), HX_ERR_BAD_LEG);
+}
+
 // Official test vectors from M1 (data/ik_test_vectors.csv). Body-frame targets, radians.
 // ok / not_allowed rows: IK must reproduce q (< 1e-6 rad); not_allowed must be flagged by the limits;
 // unreachable rows: IK must fail.

@@ -37,22 +37,22 @@ Question: is the forward shift intended?
 | femur axis height | max step height, 5 deg margin | with 0 margin |
 |---|---|---|
 | 30 mm | none | none |
-| 35 mm | 2 mm | 8 mm |
-| 40 mm | 10 mm | 14 mm |
-| 45 mm (nominal) | 16 mm | 20 mm |
-| 50 mm | 21 mm | 25 mm |
-| 55 mm | 26 mm | 30 mm |
+| 35 mm | 1 mm | 7 mm |
+| 40 mm | 9 mm | 13 mm |
+| 45 mm (nominal) | 15 mm | 19 mm |
+| 50 mm | 20 mm | 24 mm |
+| 55 mm | 26 mm | 29 mm |
 
-Climbing 0.3 H = 23.0 mm needs a raised body (about 50 mm with zero margin, more with a margin). The yaml says
+Climbing 0.3 H = 23.0 mm needs a raised body (about 50 mm with zero margin, 55 mm with the margin). The yaml says
 step_height_capability 20-30 mm: with the 5 deg margin that holds only from about 50 mm up, and at the nominal
-45 mm only with zero margin (20 mm). Max step length at 45 mm is about 44 mm. The config default of 30 mm step
+45 mm it falls just short even with zero margin (19 mm). Max step length at 45 mm is about 44 mm. The config default of 30 mm step
 height does not fit at the nominal height. At 30 mm femur height (the yaml's lowest pose) no 40 mm step is possible.
 
 ## 4. Servo torque
 All 18 servos are MG90S: 0.216 N*m stall (datasheet, 6 V; 0.177 at 4.8 V), 4.5x less than the MG996R
 (0.98 N*m) in the design documents. The documents' risk table says "stronger servos on load-bearing joints" for
-climbing and self-righting. In the yaml nothing is stronger. Robot weight 8.0 N. One femur servo holds
-6.0 N with the foot 36 mm out. Three legs together: 18 N, so self-righting by pushing with one side would use
+climbing and self-righting. In the yaml nothing is stronger (self-righting has since been cancelled for cost). Robot weight 8.0 N. One femur servo holds
+6.0 N with the foot 36 mm out. Three legs together: 18 N, so lifting the robot with one side would use
 about 44% of the stall torque in the best case, before real servos (often weaker) and before dynamic loads.
 
 MuJoCo results with v1 (datasheet torque):
@@ -71,6 +71,28 @@ warning holds only if the real servos deliver about half the datasheet torque. A
 ## 5. Other differences from the design documents (known, but worth confirming)
 2S battery and 2 regulators in the yaml; documents say 3S and three 20 A bucks. Mass 0.812 kg; documents say 1.8-2.2 kg.
 
+## 6. Climbing, turning (MuJoCo, v1)
+- Climbing 0.3 H = 23 mm works only with the body raised to 55 mm and 26 mm step height: the robot gets over 20, 23 and 26 mm steps; a 30 mm step blocks it. At the nominal 45 mm height it cannot (max step 16 mm with margin).
+- Self-righting: cancelled by the team (servo cost). A simple open-loop push from lying on the side also never worked in 96 tries.
+- Turning with 40 mm steps breaks the joint limits (even 5 deg per step); turn in place works up to 20 deg per step.
+- Smoother swing lowered wave-gait torque peaks (71% of stall at 0.85 cycles/s instead of 94%).
+
+## 7. The cover changes H (new)
+This review measured the naked robot. The final robot gets a cover, so H (floor to top of the body in the stand pose) will be larger. The cover moves with the body, so it adds the same height when standing and when crouched. The promises are ratios of H, so a cover makes the crouch and gap promises harder, and the climb promise bigger in millimetres (`python3 tools/audit_geometry.py`, section 1b):
+
+| cover top above the plate | H | 0.3 H (climb) | 0.6 H (crouch) | 0.8 H (gap) | lowest pose top (share of H) |
+|---|---|---|---|---|---|
+| none (naked, today) | 76.6 mm | 23.0 mm | 46.0 mm | 61.3 mm | 61.6 mm (80%) |
+| hides the hip servos (18.5 mm) | 95.1 mm | 28.5 mm | 57.1 mm | 76.1 mm | 80.1 mm (84%) |
+| 25 mm | 101.6 mm | 30.5 mm | 61.0 mm | 81.3 mm | 86.6 mm (85%) |
+| as high as the ToF sensors (40 mm) | 116.6 mm | 35.0 mm | 70.0 mm | 93.3 mm | 101.6 mm (87%) |
+
+- Crouch (60%) and gap (80%) are not met in any row; the covered robot is further away (84-87%).
+- Climbing 0.3 H needs 28.5 mm with the smallest cover; I tested up to 26 mm (a 30 mm step blocked the robot).
+- The cover needs openings for the ToF sensors (40 mm above the plate) and the camera, and it adds mass (the yaml mass is the naked robot).
+- Suggestion: write down whether H is measured naked or covered, and define the promises on the final covered height.
+Question 6 below asks this.
+
 ## Good news
 - All 762 rows of data/ik_test_vectors.csv are reproduced by M4's C inverse kinematics (below 1e-6 rad), incl. the not_allowed and unreachable rows.
 - A tripod gait walks on M1's CAD model at the speed the maths predicts (40 mm/s = 0.20 body lengths/s, target 0.15), with no slip and under 1 deg of tilt.
@@ -81,3 +103,4 @@ warning holds only if the real servos deliver about half the datasheet torque. A
 3. Is the forward foot offset intended?
 4. Can the coupled femur/tibia table be extended for lower or higher poses? (The +45 and +60 deg femur rows limit the step height.)
 5. Can the real servo torque be measured on the printed test leg (G1)?
+6. H with the cover on: is it measured to the top of the cover, and how high is the cover (the table above)? Will the cover mass be added to the yaml?

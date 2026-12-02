@@ -168,6 +168,18 @@ class TestWalking(unittest.TestCase):
         self.assertGreaterEqual(r["speed"] / hexlib.GEOMETRY["body"]["length_x"], 0.15)  # project promise: >= 0.15 L/s
         self.assertLess(r["femur_peak"], 0.8 * r["stall"])
 
+    def test_tripod_walks_backward_at_the_predicted_speed(self):
+        r = mujoco_walk.walk(8.0, model=self.model, gait_name="tripod", step_length=-0.04)
+        self.check(r)
+        self.assertLess(r["speed"], 0)
+
+    def test_tripod_turns_in_place_at_the_predicted_rate(self):
+        r = mujoco_walk.walk(10.0, model=self.model, gait_name="tripod", step_length=0.0, yaw_step=math.radians(15))
+        self.assertIsNone(r["fell"])
+        self.assertEqual(r["bad_poses"], 0)
+        self.assertAlmostEqual(r["yaw_rate"] / r["yaw_predicted"], 1.0, delta=0.10)
+        self.assertLess(abs(r["lateral"]), 0.010)
+
     def test_wave_walks_forward_at_the_predicted_speed(self):
         r = mujoco_walk.walk(8.0, model=self.model, gait_name="wave", speed=0.7)
         self.check(r)
@@ -180,3 +192,31 @@ class TestWalking(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipIf(mujoco is None, "mujoco is not installed")
+class TestClimbingAndMaze(unittest.TestCase):
+    def test_climbs_a_step_of_0_3_H_with_a_raised_body(self):
+        # project promise: climb 0.3 H (H = 76.6 mm, so 23 mm). Needs the body raised to 55 mm and 26 mm step height.
+        h = 0.023
+        w = mujoco_walk.Walker(femur_height=0.055, step_height=0.026, step=(0.14, h))
+        z0 = None
+        while w.t < 18:
+            w.tick()
+            if w.t > 1.0 and z0 is None:
+                z0 = w.pose()[2]
+        x, y, z, yaw, tilt = w.pose()
+        self.assertGreater(x, 0.30)                        # well past the step edge (0.14 m)
+        self.assertGreater(z - z0, 0.9 * h)                # the body rose with the step
+        self.assertLess(tilt, 15.0)
+        self.assertEqual(w.bad_poses, 0)
+
+    def test_maze_plan_walked_by_the_robot_stays_in_the_corridor(self):
+        import maze as mz
+        import maze_walk
+        r = maze_walk.run(mz.Maze(3, 2, seed=1), verbose=False)
+        self.assertTrue(r["found"])
+        self.assertFalse(r["fell"])
+        self.assertLess(r["worst_err"], r["tolerance"])
+        for row in r["rows"]:
+            self.assertLess(abs(row[3]), 5.0)              # heading error in degrees at every cell

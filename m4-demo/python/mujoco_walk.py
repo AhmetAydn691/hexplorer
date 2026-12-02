@@ -31,11 +31,12 @@ CONTROL_DT = 0.02     # 50 Hz
 
 class Walker:
     def __init__(self, gait_name="tripod", step_length=0.04, step_height=0.015, speed=0.5,
-                 femur_height=None, friction=None, model=None):
+                 femur_height=None, friction=None, model=None, yaw_step=0.0, step=None):
         env = hexlib.GEOMETRY["operating_envelope"]
         self.gait, self.L, self.H, self.freq = gait_name, step_length, step_height, speed
+        self.yaw_step = yaw_step   # body rotation per step in rad (+ = turn left)
         self.height = env["nominal_femur_axis_height"]["value"] if femur_height is None else femur_height
-        self.model = model or mujoco_stand.load_model()
+        self.model = model or mujoco_stand.load_model(step=step)   # step = (x_start, height) of a wide step in the way
         if friction is not None:   # sliding friction of the floor and every robot collision geom
             self.model.geom_friction[:, 0] = friction
         self.data = mujoco.MjData(self.model)
@@ -46,18 +47,25 @@ class Walker:
         self.torso = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, "torso")
         self.phase = 0.0
         self.t = 0.0
+        self.target = None   # optional (step_length, yaw_step): the gait eases to it within one cycle (used by maze_walk.py)
         self.bad_poses = 0
         self.steps_per_control = int(round(CONTROL_DT / self.model.opt.timestep))
 
     def control(self):
         """One 50 Hz control tick: new servo targets from the gait."""
         walk_t = self.t - HOLD_S
+        if self.target is not None and walk_t >= 0:
+            # ease step length and turn per step toward the command: the full 40 mm change takes one gait cycle
+            k = CONTROL_DT * self.freq
+            self.L += max(-0.04 * k, min(0.04 * k, self.target[0] - self.L))
+            self.yaw_step += max(-math.radians(20) * k, min(math.radians(20) * k, self.target[1] - self.yaw_step))
         if walk_t >= 0:
             self.phase = (self.phase + self.freq * CONTROL_DT) % 1.0
-            ramp = min(1.0, walk_t * self.freq)          # one gait cycle to reach full step length and height
+            ramp = 1.0 if self.target is not None else min(1.0, walk_t * self.freq)   # one gait cycle to reach full step length and height
         else:
             ramp = 0.0
-        for st in gait.leg_states(self.phase, self.gait, self.L * ramp, self.H * ramp, self.height):
+        for st in gait.leg_states(self.phase, self.gait, self.L * ramp, self.H * ramp, self.height,
+                                     self.yaw_step * ramp):
             if st.q is None:
                 continue
             if st.status != 0:
@@ -119,7 +127,9 @@ def walk(seconds=12.0, recorder=None, **kw):
         "gait": w.gait, "L": w.L, "H": w.H, "freq": w.freq, "seconds": seconds, "window": span,
         "speed": along / span if span else 0.0, "predicted": predicted,
         "lateral": float((seg[-1, 1] - seg[0, 1]) * -math.sin(math.radians(seg[0, 4])) + (seg[-1, 2] - seg[0, 2]) * math.cos(math.radians(seg[0, 4]))),
-        "yaw_change": float(seg[-1, 4] - seg[0, 4]),
+        "yaw_change": float((seg[-1, 4] - seg[0, 4] + 180.0) % 360.0 - 180.0),
+        "yaw_rate": float(((seg[-1, 4] - seg[0, 4] + 180.0) % 360.0 - 180.0) / span) if span else 0.0,
+        "yaw_predicted": math.degrees(w.yaw_step) * w.freq / gait.gait_timing(w.gait)[1],
         "tilt_max": float(seg[:, 5].max()), "z_min": float(seg[:, 3].min()), "z_max": float(seg[:, 3].max()),
         "femur_peak": float(fseg[:, femur].max()), "femur_mean": float(fseg[:, femur].mean()),
         "tibia_peak": float(fseg[:, tibia].max()), "stall": stall,
@@ -139,6 +149,8 @@ def report(r):
     print("  forward speed : %.1f mm/s = %.2f body lengths/s   (gait maths predicts %.1f mm/s -> %.0f%% of it)" % (
         r["speed"] * 1000, r["speed"] / body, r["predicted"] * 1000, ratio * 100))
     print("  sideways drift: %+.1f mm, turning: %+.1f deg" % (r["lateral"] * 1000, r["yaw_change"]))
+    if r["yaw_predicted"]:
+        print("  turn rate     : %+.1f deg/s   (gait maths predicts %+.1f deg/s)" % (r["yaw_rate"], r["yaw_predicted"]))
     print("  body          : tilt up to %.1f deg, height %.1f to %.1f mm (femur axis %.1f to %.1f mm)" % (
         r["tilt_max"], r["z_min"] * 1000, r["z_max"] * 1000,
         (r["z_min"] + hexlib.GEOMETRY["leg_chain"]["femur_axis_offset_z"]["value"]) * 1000,
@@ -194,13 +206,16 @@ def main():
     ap.add_argument("--friction", type=float, help="sliding friction (yaml: 0.8 rubber feet; bare PLA about 0.3-0.5)")
     ap.add_argument("--seconds", type=float, default=12.0)
     ap.add_argument("--gif", metavar="GIF", help="also save a GIF of the walk")
+    ap.add_argument("--turn", type=float, default=0.0, help="body rotation per step in degrees (+ = left)")
+    ap.add_argument("--step-up", type=float, metavar="MM", help="put a wide step of this height (mm) 0.14 m in front of the robot")
     ap.add_argument("--view", action="store_true")
     ap.add_argument("--m1-model", action="store_true", help="use M1's CAD-mesh model instead of my simple one")
     a = ap.parse_args()
     if a.m1_model:
         os.environ["HX_MODEL"] = "m1"
     kw = dict(gait_name=a.gait, step_length=a.step_length, step_height=a.step_height, speed=a.speed,
-              femur_height=a.body_height, friction=a.friction)
+              femur_height=a.body_height, friction=a.friction, yaw_step=math.radians(a.turn),
+              step=(0.14, a.step_up / 1000.0) if a.step_up else None)
     if a.view:
         view(kw)
         return

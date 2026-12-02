@@ -29,6 +29,8 @@ See STATUS.md for what works today.
 | `python/test_maze.py` | Python tests for the maze and the behavior. |
 | `mj.sh` | Runs python3 with MuJoCo available (see MuJoCo section). |
 | `tools/gen_mujoco.py` | Reads the yaml and writes a MuJoCo model, `build/hexplorer.xml`. |
+| `python/maze_walk.py` | The maze plan walked by the physics robot (dead-reckoning check). |
+| `python/mujoco_selfright_try.py` | Experiment: self-righting (cancelled, kept as a record). |
 | `python/mujoco_walk.py` | MuJoCo step 3: the gait walks on the physics model (speed, drift, tilt, torque, GIF, viewer). |
 | `tools/audit_geometry.py` | Checks geometry.yaml against the project promises (crouch, step height, torque). Read only. |
 | `GEOMETRY_REVIEW.md` | Findings about geometry.yaml v1, written for M1. |
@@ -78,7 +80,7 @@ moving line, and the five controls:
 | # | Control | Range | Notes |
 |---|---|---|---|
 | 1 | gait type | tripod / wave | Tripod: 3 legs up at a time (groups A and B from the yaml). Wave: one leg up at a time, rear to front. |
-| 2 | step height | 5-30 mm | Default 15 mm. Above about 16 mm it breaks limits at the standing height. |
+| 2 | step height | 5-30 mm | Default 15 mm. Above about 15 mm it breaks limits at the standing height. |
 | 3 | step length | 0-80 mm | Range from config/gait_params.yaml. About 50 mm is the largest that stays in limits. |
 | 4 | speed | 0.1-1.0 cycles/s | Range from config. Body speed = step length x speed / fraction of the cycle on the ground. |
 | 5 | body height | 30-55 mm | Height of the femur axis above ground, range from the yaml. Below 45 mm the legs run out of range. |
@@ -184,6 +186,17 @@ My own model uses simple shapes. M1's model uses the real STL meshes. Add `--m1-
 Where the model is found: the repo-level `geometry/models/hexplorer.xml` (it appears when `main` is merged into this
 branch), otherwise a local copy in `m1_model/` (taken from `origin/main`, git-ignored, not pushed).
 Same walking code, same actuator names; the walk gives the same results on both models (40 mm/s, femur peak 54% of stall).
+
+## Turning, backward, climbing, maze with legs (MuJoCo)
+```
+./mj.sh python/mujoco_walk.py --step-length -0.04                  # walk backward
+./mj.sh python/mujoco_walk.py --step-length 0 --turn 15            # turn in place, 15 deg per step (left)
+./mj.sh python/mujoco_walk.py --body-height 0.055 --step-height 0.026 --step-up 23 --seconds 25   # climb a 23 mm (0.3 H) step
+./mj.sh python/maze_walk.py --width 4 --height 3 --seed 2          # the maze plan, walked by the legs
+./mj.sh python/mujoco_selfright_try.py                              # old experiment: self-righting (cancelled)
+```
+Add `--view` to any walk to watch it. Turn limits: turn in place is fine up to 20 deg per step; with 40 mm steps even 5 deg breaks the joint limits, so curves use short steps.
+`maze_walk.py` walks one cell with 5 gait cycles and turns until the IMU yaw matches. It checks the position error against the corridor tolerance (the physics has no walls).
 
 ## More guides
 - `DEMO_GUIDE.md`: how to present the four demos (commands, what to say, what to expect).

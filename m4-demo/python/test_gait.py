@@ -81,6 +81,68 @@ class TestGaits(unittest.TestCase):
         with self.assertRaises(ValueError):
             gait.gait_timing("gallop")
 
+    def test_swing_starts_and_ends_gently(self):
+        # forward speed of a foot is (almost) zero at lift-off and touchdown, so servos are not jerked
+        import gait_path
+        for g in ("tripod", "wave"):
+            _, duty = gait.gait_timing(g)
+            eps = 1e-3
+            a = gait_path.foot_target("FL", duty + eps, 0.04, 0.015, duty)
+            b = gait_path.foot_target("FL", duty, 0.04, 0.015, duty)
+            self.assertLess(abs(a[0] - b[0]) + abs(a[1] - b[1]) + abs(a[2] - b[2]), 1e-4)
+
+    def test_backward_is_the_mirror_of_forward(self):
+        for ph in (0.1, 0.3, 0.7):
+            f = gait.leg_states(ph, "tripod", 0.04, 0.015)
+            b = gait.leg_states(ph, "tripod", -0.04, 0.015)
+            for sf, sb in zip(f, b):
+                # same height; the forward component of the displacement from nominal flips sign
+                self.assertAlmostEqual(sf.foot_leg[2], sb.foot_leg[2], places=9)
+                n = hexlib.nominal_foot(sf.name)
+                df = [sf.foot_leg[i] - n[i] for i in (0, 1)]
+                db = [sb.foot_leg[i] - n[i] for i in (0, 1)]
+                self.assertAlmostEqual(df[0], -db[0], places=9)
+                self.assertAlmostEqual(df[1], -db[1], places=9)
+
+    def test_turning_in_place_stays_in_limits_up_to_20_degrees_per_step(self):
+        for g in gait.GAIT_NAMES:
+            for ph in PH:
+                for s in gait.leg_states(ph, g, 0.0, 0.015, None, math.radians(20)):
+                    self.assertEqual(s.status, 0, "%s %s phase %.3f" % (g, s.name, ph))
+
+    def test_turning_rotates_the_stance_feet_around_the_body_centre(self):
+        # at the start of stance the foot is rotated +yaw/2, at the end -yaw/2 (relative to nominal)
+        yaw = math.radians(10)
+        for name in ("FL", "MR", "RL"):
+            n = hexlib.nominal_foot(name)
+            nb = gait.leg_to_body(name, n[0], n[1])
+            ang0 = math.atan2(nb[1], nb[0])
+            import gait_path
+            x, y, _, _ = gait_path.foot_target(name, 0.0, 0.0, 0.015, 0.5, None, yaw)
+            b = gait.leg_to_body(name, x, y)
+            self.assertAlmostEqual(math.atan2(b[1], b[0]) - ang0, yaw / 2, places=6)
+
+    def test_live_controls_work_headless(self):
+        # drive every control of the animation window without a screen (Agg backend)
+        import matplotlib
+        matplotlib.use("Agg")
+        import gait_animation as ga
+        params = ga.load_params()
+        model = ga.Model(params)
+        fig, update, widgets = ga.build_figure(model, params, interactive=True)
+        for g in range(len(gait.GAIT_NAMES)):
+            widgets["gait"].set_active(g)
+            self.assertEqual(model.gait, gait.GAIT_NAMES[g])
+            for key, attr in (("h", "step_height"), ("l", "step_length"), ("s", "speed"), ("b", "femur_height")):
+                sl = widgets[key]
+                for v in (sl.valmin, sl.valmax, 0.5 * (sl.valmin + sl.valmax)):
+                    sl.set_val(v)
+                    self.assertAlmostEqual(getattr(model, attr) * (1 if key == "s" else 1000), v, places=6)
+            model.advance(0.1)
+            update()
+        import matplotlib.pyplot as plt
+        plt.close(fig)
+
 
 if __name__ == "__main__":
     unittest.main()

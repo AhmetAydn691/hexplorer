@@ -49,6 +49,11 @@ hx_status hx_leg_ik(int leg, hx_vec3 foot, hx_joints *q);
  * on both sides (CLAUDE.md asks for 5 degrees: HX_DEFAULT_MARGIN). */
 hx_limit_result hx_check_limits(hx_joints q, double margin_rad);
 
+/* Frame conversion. Body frame: origin at the body centre, x forward, y left, z up.
+ * Leg frame: see above. Both return HX_ERR_BAD_LEG for a bad leg index. */
+hx_status hx_body_to_leg(int leg, hx_vec3 p_body, hx_vec3 *p_leg);
+hx_status hx_leg_to_body(int leg, hx_vec3 p_leg, hx_vec3 *p_body);
+
 #define HX_DEFAULT_MARGIN (5.0 * 3.14159265358979323846 / 180.0)
 
 #ifdef __cplusplus
